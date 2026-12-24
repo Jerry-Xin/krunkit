@@ -24,6 +24,7 @@ use env_logger::{Builder, Env, Target};
 #[link(name = "krun")]
 extern "C" {
     fn krun_create_ctx() -> i32;
+    fn krun_set_balloon_free_page_reporting_mode(ctx_id: u32, mode: u32) -> i32;
     fn krun_init_log(target: RawFd, level: u32, style: u32, options: u32) -> i32;
     fn krun_set_firmware(ctx_id: u32, c_firmware_path: *const c_char) -> i32;
     fn krun_set_gpu_options2(ctx_id: u32, virgl_flags: u32, shm_size: u64) -> i32;
@@ -168,6 +169,17 @@ impl TryFrom<Args> for KrunContext {
 
         if unsafe { krun_set_vm_config(id, args.cpus, args.memory) } < 0 {
             return Err(anyhow!("unable to set krun vCPU/RAM configuration"));
+        }
+
+        if args.reclaim_free_pages {
+            const KRUN_FREE_PAGE_REPORTING_MODE_REPLACE: u32 = 1;
+            let rc = unsafe {
+                krun_set_balloon_free_page_reporting_mode(id, KRUN_FREE_PAGE_REPORTING_MODE_REPLACE)
+            };
+            if rc < 0 {
+                return Err(anyhow!("could not enable free page replacement: {rc}"));
+            }
+            log::info!("requested libkrun free page replacement");
         }
 
         // Temporarily enable GPU by default

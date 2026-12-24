@@ -25,6 +25,11 @@ pub struct Args {
     #[arg(long, short, value_parser = parse_memory)]
     pub memory: u32,
 
+    /// Return reported free memory to macOS by replacing whole 2 MiB blocks.
+    /// Requires libkrun with KRUN_FREE_PAGE_REPORTING_MODE_REPLACE.
+    #[arg(long)]
+    pub reclaim_free_pages: bool,
+
     /// Bootloader configuration.
     #[arg(long)]
     pub bootloader: Option<bootloader::Config>,
